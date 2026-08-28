@@ -1,0 +1,20 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <!--
+      specialUse: this is a workout rest timer, not media/location/health tracking.
+      Google Play review requires the subtype string below to justify it.
+    -->
+    <service
+      android:name="expo.modules.gymkiosk.RestTimerService"
+      android:exported="false"
+      android:foregroundServiceType="specialUse">
+      <property
+        android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+        android:value="Décompte du temps de repos entre les séries pendant une séance de musculation" />
+    </service>
+
+    <receiver
+      android:name="expo.modules.gymkiosk.RestAlarmReceiver"
+      android:exported="false" />
+  </application>
+</manifest>
