@@ -4,24 +4,66 @@ Application Android de programmes de musculation avec **mode séance verrouillé
 
 Plan de référence : `~/.claude/plans/j-aimerais-cr-er-une-application-memoized-pelican.md`
 
-## Démarrer
+## Prérequis
+
+- **Node 20+** (développé sous Node 22.13, npm 10.9)
+- Un **appareil Android physique**. L'épinglage d'écran, le Doze et les alarmes exactes ne se comportent pas fidèlement en émulateur : toute la valeur de l'app est là.
+- Sur ce téléphone, activer une fois **Paramètres → Sécurité → Épinglage d'écran**. Sans ça, `startLockTask()` échoue et la séance tourne sans verrouillage (l'app le signale à l'écran).
+- Pour un build **cloud** : un compte Expo gratuit. Pour un build **local** : JDK 17 + Android SDK (`ANDROID_HOME` défini, licences acceptées).
+
+## 1. Installer et vérifier
+
+Aucun téléphone ni toolchain Android nécessaire à cette étape.
 
 ```bash
 npm install
-npm run db:generate      # régénère les migrations après un changement de src/db/schema.ts
-npm test                 # moteur de séance + calculs (35 tests, aucun device requis)
-npm run typecheck
-npm run lint
+npm test          # 35 tests : moteur de séance, plan de séance, calculs
+npm run typecheck # tsc --noEmit
+npm run lint      # eslint
 ```
 
-Le verrouillage repose sur du code natif : **Expo Go ne suffit pas**, il faut un *development build*.
+## 2. Construire le development build
+
+Le verrouillage repose sur du code natif (module Kotlin `gym-kiosk`) : **Expo Go ne suffit pas**, il faut un *development build* installé une fois sur le téléphone.
+
+### Voie cloud — recommandée, aucun JDK local
 
 ```bash
-npx eas build --profile development --platform android   # build cloud, aucun JDK local requis
-npx expo start --dev-client
+npm install -g eas-cli
+eas login                 # compte Expo
+eas init                  # écrit extra.eas.projectId dans app.json (une seule fois)
+eas build --profile development --platform android
 ```
 
-Pour un build local, il faut JDK 17 + Android SDK, puis `npx expo run:android`.
+À la fin, EAS donne un QR code / une URL : installer l'APK sur le téléphone.
+
+> ⚠️ Ce build n'a **jamais été lancé** : le Kotlin n'a pas encore été compilé (ni JDK ni SDK Android sur la machine de développement, et `api.expo.dev` y était injoignable). Attendez-vous à devoir corriger des erreurs de compilation natives au premier passage.
+
+### Voie locale — nécessite JDK 17 + Android SDK
+
+```bash
+npm run prebuild:android  # expo prebuild --platform android --clean → génère android/
+npx expo run:android      # compile et installe sur le téléphone branché
+```
+
+## 3. Lancer au quotidien
+
+Une fois l'APK installé, le code JS se recharge sans rebuild :
+
+```bash
+npx expo start --dev-client          # téléphone et PC sur le même réseau
+npx expo start --dev-client --tunnel # si les réseaux diffèrent
+```
+
+Un rebuild natif n'est nécessaire que si vous touchez à `modules/gym-kiosk/`, aux permissions d'`app.json` ou aux plugins.
+
+## Après un changement de schéma
+
+```bash
+npm run db:generate       # drizzle-kit : nouvelle migration dans drizzle/
+```
+
+Les migrations sont appliquées au démarrage de l'app ([src/app/_layout.tsx](src/app/_layout.tsx)). Le fichier de migration initial est déjà commité : inutile de lancer cette commande au premier clone.
 
 ## Les trois contraintes qui dictent l'architecture
 

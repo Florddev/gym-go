@@ -60,7 +60,7 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "db:generate": "drizzle-kit generate",
-    "prebuild": "expo prebuild --platform android --clean"
+    "prebuild:android": "expo prebuild --platform android --clean"
   },
   "jest": {
     "preset": "jest-expo/android",
